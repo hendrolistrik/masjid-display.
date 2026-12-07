@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#092b36">
+<title>Masjid Digital Display</title>
+<style>
+:root{--bg:#082630;--panel:#103b47;--panel2:#174956;--gold:#f1c66b;--white:#f6f7f2;--muted:#b7cbd0;--green:#a9d8bd}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif}
+body{display:flex;flex-direction:column;padding:2.2vh 2.4vw;gap:1.7vh}
+header{display:flex;justify-content:space-between;align-items:center;min-height:12vh}
+.brand h1{font-size:clamp(24px,4vw,52px);margin:0;color:var(--gold);letter-spacing:1px}
+.brand p{margin:8px 0 0;color:var(--muted);font-size:clamp(12px,1.5vw,20px)}
+.clock{text-align:right}
+#clock{font-size:clamp(36px,6vw,78px);font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}
+#date{font-size:clamp(13px,1.5vw,20px);color:var(--gold);margin-top:3px}
+main{flex:1;display:grid;grid-template-rows:1fr 1.15fr;gap:2vh;min-height:0}
+.top{display:grid;grid-template-columns:1.15fr 1fr;gap:2vw;min-height:0}
+.panel{background:var(--panel);border:1px solid #285461;border-radius:18px;padding:2.2vh 2vw;display:flex;flex-direction:column;justify-content:center;min-height:0}
+.kicker{color:var(--muted);font-size:clamp(12px,1.4vw,18px);text-transform:uppercase;letter-spacing:2px}
+#nextName{font-size:clamp(25px,3.2vw,44px);font-weight:700;color:var(--gold);margin:8px 0}
+#countLabel{font-size:clamp(13px,1.5vw,19px);color:var(--muted)}
+#countdown{font-size:clamp(42px,7vw,88px);font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:2px;margin-top:5px}
+#hijri{font-size:clamp(15px,1.8vw,23px);color:var(--green);margin-top:12px}
+.prayers{display:grid;grid-template-columns:repeat(5,1fr);gap:1vw;min-height:0}
+.prayer{background:var(--panel2);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:2px solid transparent}
+.prayer.active{border-color:var(--gold);background:#205563}
+.prayer .name{font-size:clamp(12px,1.6vw,21px);color:var(--muted);letter-spacing:1px}
+.prayer .time{font-size:clamp(23px,3vw,42px);font-weight:700;font-variant-numeric:tabular-nums}
+footer{height:7vh;min-height:42px;background:#061d25;border-radius:12px;display:flex;align-items:center;overflow:hidden}
+#ticker{white-space:nowrap;font-size:clamp(15px,1.8vw,23px);color:var(--gold);padding-left:100%;animation:scroll 28s linear infinite}
+@keyframes scroll{from{transform:translateX(0)}to{transform:translateX(-200%)}}
+#status{position:fixed;bottom:9vh;right:2.5vw;color:var(--muted);font-size:11px;opacity:.7}
+@media(max-aspect-ratio:1/1){body{padding:12px;gap:10px}header{min-height:15vh}.top{grid-template-columns:1fr;grid-template-rows:1fr 1fr}.prayers{gap:4px}.prayer .name{font-size:10px}.prayer .time{font-size:17px}.panel{padding:10px}#countdown{font-size:40px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><h1 id="mosqueName">MASJID NAMA ANDA</h1><p>Jadwal Salat & Informasi Jamaah · Kalideres, Jakarta Barat</p></div>
+  <div class="clock"><div id="clock">--:--:--</div><div id="date">Memuat tanggal…</div></div>
+</header>
+<main>
+  <section class="top">
+    <div class="panel">
+      <div class="kicker" id="countLabel">Menuju waktu salat berikutnya</div>
+      <div id="nextName">Memuat jadwal…</div>
+      <div id="countdown">--:--:--</div>
+      <div id="hijri">Tanggal Hijriah: --</div>
+    </div>
+    <div class="panel">
+      <div class="kicker">Informasi masjid</div>
+      <div style="font-size:clamp(18px,2.4vw,32px);font-weight:bold;color:var(--gold);margin:10px 0">Mari makmurkan masjid</div>
+      <div style="font-size:clamp(14px,1.7vw,22px);line-height:1.5;color:var(--muted)">Luruskan saf, matikan nada dering ponsel, dan jaga ketenangan selama ibadah.</div>
+    </div>
+  </section>
+  <section class="prayers" id="prayers">
+    <div class="prayer" data-name="Fajr"><div class="name">SUBUH</div><div class="time" id="Fajr">--:--</div></div>
+    <div class="prayer" data-name="Dhuhr"><div class="name">ZUHUR</div><div class="time" id="Dhuhr">--:--</div></div>
+    <div class="prayer" data-name="Asr"><div class="name">ASAR</div><div class="time" id="Asr">--:--</div></div>
+    <div class="prayer" data-name="Maghrib"><div class="name">MAGRIB</div><div class="time" id="Maghrib">--:--</div></div>
+    <div class="prayer" data-name="Isha"><div class="name">ISYA</div><div class="time" id="Isha">--:--</div></div>
+  </section>
+</main>
+<footer><div id="ticker">INFO DKM: Ganti teks pengumuman ini di bagian PENGATURAN PROGRAM. Semoga Allah memakmurkan masjid kita.</div></footer>
+<div id="status">Menyiapkan jadwal…</div>
+<script>
+/* ================= PENGATURAN PROGRAM =================
+   Ubah nilai di bawah ini sesuai kebutuhan masjid.
+   Koordinat Kalideres perkiraan; sesuaikan dengan titik masjid.
+*/
+const CONFIG = {
+  mosqueName: "MASJID NAMA ANDA",
+  latitude: -6.13,
+  longitude: 106.70,
+  timezone: "Asia/Jakarta",
+  iqamahMinutes: 10,
+  // Koreksi menit untuk menyesuaikan jadwal resmi DKM/Kemenag.
+  // Contoh: {Fajr: 2, Dhuhr: 0, Asr: 0, Maghrib: 1, Isha: 0}
+  offsets: {Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0},
+  announcement: "INFO DKM: Ganti teks pengumuman ini di bagian PENGATURAN PROGRAM. Semoga Allah memakmurkan masjid kita.",
+  // API AlAdhan metode 20 (Singapore/MUIS; sudut 20°/18°), bukan otomatis
+  // jadwal resmi Kemenag. Verifikasi dan sesuaikan dengan jadwal DKM setempat.
+  apiMethod: 20
+};
+document.getElementById("mosqueName").textContent = CONFIG.mosqueName;
+document.getElementById("ticker").textContent = CONFIG.announcement;
+const prayerKeys = ["Fajr","Dhuhr","Asr","Maghrib","Isha"];
+const labels = {Fajr:"Subuh",Dhuhr:"Zuhur",Asr:"Asar",Maghrib:"Magrib",Isha:"Isya"};
+let timings = null, hijriText = "--", lastFetchDate = "";
+const pad=n=>String(n).padStart(2,"0");
+function dateKey(d=new Date()){return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`}
+function parseTime(t){
+  const m=String(t||"").match(/(\d{1,2}):(\d{2})/);
+  if(!m)return null;
+  const d=new Date();d.setHours(+m[1],+m[2],0,0);return d;
+}
+function adjusted(key){
+  const d=parseTime(timings?.[key]); if(!d)return null;
+  d.setMinutes(d.getMinutes()+(CONFIG.offsets[key]||0));return d;
+}
+function fmtDuration(ms){
+  const s=Math.max(0,Math.floor(ms/1000));
+  return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`;
+}
+function fmtTime(d){return d?`${pad(d.getHours())}:${pad(d.getMinutes())}`:"--:--"}
+function updateDisplay(){
+  const now=new Date();
+  document.getElementById("clock").textContent=`${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+  document.getElementById("date").textContent=now.toLocaleDateString("id-ID",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  if(!timings)return;
+  let next=null, active=null, target=null, label="";
+  for(const key of prayerKeys){
+    const t=adjusted(key); if(!t)continue;
+    document.getElementById(key).textContent=fmtTime(t);
+    const card=document.querySelector(`[data-name="${key}"]`);
+    card.classList.remove("active");
+    const iq=t.getTime()+CONFIG.iqamahMinutes*60000;
+    if(now>=t && now<iq){active=key;target=new Date(iq);label=`Menuju iqamah ${labels[key]}`;break;}
+    if(now<t){next=key;target=t;label="Menuju waktu salat berikutnya";break;}
+  }
+  if(active){
+    document.querySelector(`[data-name="${active}"]`).classList.add("active");
+    document.getElementById("nextName").textContent=labels[active];
+    document.getElementById("countLabel").textContent=label;
+    document.getElementById("countdown").textContent=fmtDuration(target-now);
+  } else if(next){
+    document.querySelector(`[data-name="${next}"]`).classList.add("active");
+    document.getElementById("nextName").textContent=labels[next];
+    document.getElementById("countLabel").textContent=label;
+    document.getElementById("countdown").textContent=fmtDuration(target-now);
+  } else {
+    document.getElementById("nextName").textContent="Subuh";
+    document.getElementById("countLabel").textContent="Menuju waktu salat berikutnya";
+    const tomorrow=new Date(now);tomorrow.setDate(now.getDate()+1);
+    const tomorrowFajr=parseTime(timings.Fajr);tomorrowFajr.setFullYear(tomorrow.getFullYear(),tomorrow.getMonth(),tomorrow.getDate());
+    document.getElementById("countdown").textContent=fmtDuration(tomorrowFajr-now);
+  }
+  document.getElementById("hijri").textContent=`Tanggal Hijriah: ${hijriText}`;
+}
+async function loadTimings(){
+  const d=new Date(), key=dateKey();
+  const url=`https://api.aladhan.com/v1/timings/${Math.floor(d.getTime()/1000)}?latitude=${CONFIG.latitude}&longitude=${CONFIG.longitude}&method=${CONFIG.apiMethod}&timezonestring=${encodeURIComponent(CONFIG.timezone)}`;
+  const status=document.getElementById("status");
+  try{
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const json=await res.json();
+    if(json.code!==200)throw new Error("Data jadwal tidak tersedia");
+    timings=json.data.timings;
+    hijriText=`${json.data.date.hijri.day} ${json.data.date.hijri.month.en} ${json.data.date.hijri.year} H`;
+    lastFetchDate=key;
+    localStorage.setItem("masjidTimings",JSON.stringify({date:key,timings,hijriText}));
+    status.textContent="Jadwal diperbarui · Metode 20 · Periksa kecocokan dengan jadwal DKM";
+    updateDisplay();
+  }catch(e){
+    const saved=localStorage.getItem("masjidTimings");
+    if(saved){
+      try{const s=JSON.parse(saved);if(s.date===key){timings=s.timings;hijriText=s.hijriText||"--";status.textContent="Offline: memakai jadwal tersimpan untuk hari ini";updateDisplay();return;}}catch(_){}
+    }
+    status.textContent="Gagal mengambil jadwal. Periksa koneksi internet.";
+    document.getElementById("nextName").textContent="Jadwal belum tersedia";
+  }
+}
+loadTimings();
+setInterval(()=>{
+  updateDisplay();
+  if(dateKey()!==lastFetchDate)loadTimings();
+},1000);
+setInterval(loadTimings,6*60*60*1000);
+document.addEventListener("keydown",e=>{
+  if(e.key==="Escape"){document.body.style.cursor="default";}
+});
+</script>
+</body>
+</html>
